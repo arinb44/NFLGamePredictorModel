@@ -1065,3 +1065,15 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-11-24T14:58:59Z,2026_11_CIN_WAS,spread,CIN,-6.5,-109,66,67,action_network
 2026-11-24T14:58:59Z,2026_11_CIN_WAS,total,under,54.5,-112,40,40,action_network
 2026-11-24T14:58:59Z,2026_11_CIN_WAS,total,over,54.5,-108,60,60,action_network
+2026-12-01T14:00:13Z,2026_12_LV_CLE,moneyline,LV,,230,61,21,action_network
+2026-12-01T14:00:13Z,2026_12_LV_CLE,moneyline,CLE,,-275,39,79,action_network
+2026-12-01T14:00:13Z,2026_12_LV_CLE,spread,LV,6.5,-112,64,69,action_network
+2026-12-01T14:00:13Z,2026_12_LV_CLE,spread,CLE,-6.5,-108,36,31,action_network
+2026-12-01T14:00:13Z,2026_12_LV_CLE,total,under,37.0,-108,26,22,action_network
+2026-12-01T14:00:13Z,2026_12_LV_CLE,total,over,37.0,-110,74,78,action_network
+2026-12-01T14:00:13Z,2026_12_CAR_TB,moneyline,CAR,,155,60,33,action_network
+2026-12-01T14:00:13Z,2026_12_CAR_TB,moneyline,TB,,-190,40,67,action_network
+2026-12-01T14:00:13Z,2026_12_CAR_TB,spread,TB,-3.5,-104,41,36,action_network
+2026-12-01T14:00:13Z,2026_12_CAR_TB,spread,CAR,3.5,-111,59,64,action_network
+2026-12-01T14:00:13Z,2026_12_CAR_TB,total,over,43.5,-122,70,72,action_network
+2026-12-01T14:00:13Z,2026_12_CAR_TB,total,under,43.5,-109,30,28,action_network
