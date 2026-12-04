@@ -1077,3 +1077,15 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-01T14:00:13Z,2026_12_CAR_TB,spread,CAR,3.5,-111,59,64,action_network
 2026-12-01T14:00:13Z,2026_12_CAR_TB,total,over,43.5,-122,70,72,action_network
 2026-12-01T14:00:13Z,2026_12_CAR_TB,total,under,43.5,-109,30,28,action_network
+2026-12-04T04:40:37Z,2026_01_SF_LA,moneyline,LA,,-200,81,87,action_network
+2026-12-04T04:40:37Z,2026_01_SF_LA,moneyline,SF,,166,19,13,action_network
+2026-12-04T04:40:37Z,2026_01_SF_LA,spread,LA,-3.5,-111,45,61,action_network
+2026-12-04T04:40:37Z,2026_01_SF_LA,spread,SF,3.5,-109,55,39,action_network
+2026-12-04T04:40:37Z,2026_01_SF_LA,total,under,47.5,-106,70,80,action_network
+2026-12-04T04:40:37Z,2026_01_SF_LA,total,over,47.5,-110,30,20,action_network
+2026-12-04T04:40:37Z,2026_12_KC_BUF,moneyline,KC,,136,37,34,action_network
+2026-12-04T04:40:37Z,2026_12_KC_BUF,moneyline,BUF,,-161,63,66,action_network
+2026-12-04T04:40:37Z,2026_12_KC_BUF,spread,KC,3.0,-110,67,64,action_network
+2026-12-04T04:40:37Z,2026_12_KC_BUF,spread,BUF,-3.0,-108,33,36,action_network
+2026-12-04T04:40:37Z,2026_12_KC_BUF,total,under,46.0,-109,75,64,action_network
+2026-12-04T04:40:37Z,2026_12_KC_BUF,total,over,46.0,-110,25,36,action_network
