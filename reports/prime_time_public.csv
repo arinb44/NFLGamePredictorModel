@@ -1095,3 +1095,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-04T14:40:02Z,2026_13_KC_LA,spread,KC,1.5,-106,55,62,action_network
 2026-12-04T14:40:02Z,2026_13_KC_LA,total,under,43.5,-113,29,31,action_network
 2026-12-04T14:40:02Z,2026_13_KC_LA,total,over,43.5,-105,71,69,action_network
+2026-12-07T17:01:09Z,2026_13_HOU_PIT,moneyline,HOU,,-131,77,68,action_network
+2026-12-07T17:01:09Z,2026_13_HOU_PIT,moneyline,PIT,,110,23,32,action_network
+2026-12-07T17:01:09Z,2026_13_HOU_PIT,spread,HOU,-2.0,-111,54,55,action_network
+2026-12-07T17:01:09Z,2026_13_HOU_PIT,spread,PIT,2.0,-107,46,45,action_network
+2026-12-07T17:01:09Z,2026_13_HOU_PIT,total,over,36.5,-110,65,72,action_network
+2026-12-07T17:01:09Z,2026_13_HOU_PIT,total,under,36.5,-109,35,28,action_network
