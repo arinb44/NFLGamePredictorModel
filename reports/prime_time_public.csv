@@ -1101,3 +1101,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-07T17:01:09Z,2026_13_HOU_PIT,spread,PIT,2.0,-107,46,45,action_network
 2026-12-07T17:01:09Z,2026_13_HOU_PIT,total,over,36.5,-110,65,72,action_network
 2026-12-07T17:01:09Z,2026_13_HOU_PIT,total,under,36.5,-109,35,28,action_network
+2026-12-08T14:16:51Z,2026_13_DAL_SEA,moneyline,DAL,,210,58,22,action_network
+2026-12-08T14:16:51Z,2026_13_DAL_SEA,moneyline,SEA,,-275,42,78,action_network
+2026-12-08T14:16:51Z,2026_13_DAL_SEA,spread,DAL,5.5,-107,65,64,action_network
+2026-12-08T14:16:51Z,2026_13_DAL_SEA,spread,SEA,-5.5,-112,35,36,action_network
+2026-12-08T14:16:51Z,2026_13_DAL_SEA,total,over,51.0,-112,80,71,action_network
+2026-12-08T14:16:51Z,2026_13_DAL_SEA,total,under,51.0,-107,20,29,action_network
