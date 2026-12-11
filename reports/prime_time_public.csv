@@ -1107,3 +1107,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-08T14:16:51Z,2026_13_DAL_SEA,spread,SEA,-5.5,-112,35,36,action_network
 2026-12-08T14:16:51Z,2026_13_DAL_SEA,total,over,51.0,-112,80,71,action_network
 2026-12-08T14:16:51Z,2026_13_DAL_SEA,total,under,51.0,-107,20,29,action_network
+2026-12-11T14:00:14Z,2026_14_MIN_NE,moneyline,MIN,,-235,68,83,action_network
+2026-12-11T14:00:14Z,2026_14_MIN_NE,moneyline,NE,,195,32,17,action_network
+2026-12-11T14:00:14Z,2026_14_MIN_NE,spread,NE,5.0,-105,46,41,action_network
+2026-12-11T14:00:14Z,2026_14_MIN_NE,spread,MIN,-5.0,-106,54,59,action_network
+2026-12-11T14:00:14Z,2026_14_MIN_NE,total,over,39.5,-110,67,69,action_network
+2026-12-11T14:00:14Z,2026_14_MIN_NE,total,under,39.5,-108,33,31,action_network
