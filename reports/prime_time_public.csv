@@ -1113,3 +1113,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-11T14:00:14Z,2026_14_MIN_NE,spread,MIN,-5.0,-106,54,59,action_network
 2026-12-11T14:00:14Z,2026_14_MIN_NE,total,over,39.5,-110,67,69,action_network
 2026-12-11T14:00:14Z,2026_14_MIN_NE,total,under,39.5,-108,33,31,action_network
+2026-12-14T17:01:10Z,2026_14_BUF_GB,moneyline,GB,,125,13,14,action_network
+2026-12-14T17:01:10Z,2026_14_BUF_GB,moneyline,BUF,,-150,87,86,action_network
+2026-12-14T17:01:10Z,2026_14_BUF_GB,spread,BUF,-2.5,-114,54,60,action_network
+2026-12-14T17:01:10Z,2026_14_BUF_GB,spread,GB,2.5,-106,46,40,action_network
+2026-12-14T17:01:10Z,2026_14_BUF_GB,total,over,51.5,-109,74,65,action_network
+2026-12-14T17:01:10Z,2026_14_BUF_GB,total,under,51.5,-110,26,35,action_network
