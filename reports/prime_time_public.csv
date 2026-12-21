@@ -1131,3 +1131,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-18T14:00:19Z,2026_15_SF_LAC,spread,SF,-9.5,-110,64,77,action_network
 2026-12-18T14:00:19Z,2026_15_SF_LAC,total,under,50.5,-110,27,26,action_network
 2026-12-18T14:00:19Z,2026_15_SF_LAC,total,over,50.5,-110,73,74,action_network
+2026-12-21T17:01:02Z,2026_15_DET_MIN,moneyline,MIN,,-205,21,62,action_network
+2026-12-21T17:01:02Z,2026_15_DET_MIN,moneyline,DET,,170,79,38,action_network
+2026-12-21T17:01:02Z,2026_15_DET_MIN,spread,DET,3.5,-112,68,76,action_network
+2026-12-21T17:01:02Z,2026_15_DET_MIN,spread,MIN,-3.5,-108,32,24,action_network
+2026-12-21T17:01:02Z,2026_15_DET_MIN,total,under,47.0,-108,30,29,action_network
+2026-12-21T17:01:02Z,2026_15_DET_MIN,total,over,47.0,-110,70,71,action_network
