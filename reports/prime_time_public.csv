@@ -1143,3 +1143,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-22T14:00:31Z,2026_15_NE_KC,spread,KC,-11.5,-108,77,67,action_network
 2026-12-22T14:00:31Z,2026_15_NE_KC,total,under,37.0,-110,30,20,action_network
 2026-12-22T14:00:31Z,2026_15_NE_KC,total,over,37.0,-108,70,80,action_network
+2026-12-25T14:00:13Z,2026_16_HOU_PHI,moneyline,PHI,,245,34,23,action_network
+2026-12-25T14:00:13Z,2026_16_HOU_PHI,moneyline,HOU,,-297,66,77,action_network
+2026-12-25T14:00:13Z,2026_16_HOU_PHI,spread,PHI,6.5,-109,37,36,action_network
+2026-12-25T14:00:13Z,2026_16_HOU_PHI,spread,HOU,-6.5,-106,63,64,action_network
+2026-12-25T14:00:13Z,2026_16_HOU_PHI,total,over,35.5,-103,57,66,action_network
+2026-12-25T14:00:13Z,2026_16_HOU_PHI,total,under,35.5,-111,43,34,action_network
