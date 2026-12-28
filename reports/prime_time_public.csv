@@ -1149,3 +1149,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-25T14:00:13Z,2026_16_HOU_PHI,spread,HOU,-6.5,-106,63,64,action_network
 2026-12-25T14:00:13Z,2026_16_HOU_PHI,total,over,35.5,-103,57,66,action_network
 2026-12-25T14:00:13Z,2026_16_HOU_PHI,total,under,35.5,-111,43,34,action_network
+2026-12-28T17:01:11Z,2026_16_JAX_DAL,moneyline,DAL,,143,24,11,action_network
+2026-12-28T17:01:11Z,2026_16_JAX_DAL,moneyline,JAX,,-165,76,89,action_network
+2026-12-28T17:01:11Z,2026_16_JAX_DAL,spread,DAL,3.0,-108,51,39,action_network
+2026-12-28T17:01:11Z,2026_16_JAX_DAL,spread,JAX,-3.0,-111,49,61,action_network
+2026-12-28T17:01:11Z,2026_16_JAX_DAL,total,over,56.5,-110,79,65,action_network
+2026-12-28T17:01:11Z,2026_16_JAX_DAL,total,under,56.5,-110,21,35,action_network
