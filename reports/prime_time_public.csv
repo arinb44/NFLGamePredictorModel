@@ -1155,3 +1155,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-28T17:01:11Z,2026_16_JAX_DAL,spread,JAX,-3.0,-111,49,61,action_network
 2026-12-28T17:01:11Z,2026_16_JAX_DAL,total,over,56.5,-110,79,65,action_network
 2026-12-28T17:01:11Z,2026_16_JAX_DAL,total,under,56.5,-110,21,35,action_network
+2026-12-29T14:00:13Z,2026_16_NYG_DET,moneyline,NYG,,275,9,5,action_network
+2026-12-29T14:00:13Z,2026_16_NYG_DET,moneyline,DET,,-347,91,95,action_network
+2026-12-29T14:00:13Z,2026_16_NYG_DET,spread,DET,-7.0,-115,65,67,action_network
+2026-12-29T14:00:13Z,2026_16_NYG_DET,spread,NYG,7.0,-105,35,33,action_network
+2026-12-29T14:00:13Z,2026_16_NYG_DET,total,over,50.5,-110,71,59,action_network
+2026-12-29T14:00:13Z,2026_16_NYG_DET,total,under,50.5,-108,29,41,action_network
