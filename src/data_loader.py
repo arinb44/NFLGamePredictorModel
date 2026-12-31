@@ -22,6 +22,7 @@ from src.config import (
     FTN_FIRST_SEASON,
     INJURIES_FIRST_SEASON,
     RAW_DIR,
+    SNAP_COUNTS_FIRST_SEASON,
     STALE_AFTER_HOURS,
     URLS,
 )
@@ -125,6 +126,13 @@ def load_ftn(seasons: Iterable[int], refresh: bool = False) -> pd.DataFrame:
     """FTN play charting, 2022+: number of blitzers and pass rushers on each play."""
     seasons = [s for s in seasons if s >= FTN_FIRST_SEASON]
     frames = [pd.read_parquet(_season_file("ftn", s, refresh)) for s in seasons]
+    return pd.concat(frames, ignore_index=True)
+
+
+def load_snap_counts(seasons: Iterable[int], refresh: bool = False) -> pd.DataFrame:
+    """Offense, defense and special-teams snaps per player per game, 2012+."""
+    seasons = [s for s in seasons if s >= SNAP_COUNTS_FIRST_SEASON]
+    frames = [pd.read_parquet(_season_file("snap_counts", s, refresh)) for s in seasons]
     return pd.concat(frames, ignore_index=True)
 
 

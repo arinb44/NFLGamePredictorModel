@@ -357,6 +357,23 @@ Each group was added separately and kept only if it improved log loss on the tun
 - **Cold shock is real but rare.** Road teams playing 25°F+ colder than their home climate win 38.9%, vs. 45% otherwise, but that's only about 10% of outdoor games.
 - **Data fixes:** the nflverse schedule lists the 2025 international games (São Paulo, Dublin, London, Berlin, Madrid) at U.S. stadiums. `venues.py` corrects them.
 
+## New season
+
+The game simulator (`src/simulate.py`) plays each game 10,000 times, drive by drive, and is reused every year. After the Super Bowl:
+
+1. `python -m src.data_loader`, to download the finished season one last time while it is still the current one.
+2. Set `CURRENT_SEASON` in `src/config.py` to the new season.
+3. If the league changed a rule, add one line to the tables at the top of `src/simulate.py`: `TOUCHBACK` (where a kickoff touchback is placed, in yards from the end zone) or `OVERTIME` (minutes, and whether the other team gets the ball after an opening touchdown).
+4. Rebuild the inputs: `python -m src.data_loader`, `python -m src.team_stats`, `python -m src.features`, `python -m src.sim_inputs`.
+5. `python -m src.simulate --train` (a few minutes). It starts from last year's settings in `models/sim_params.json`, adjusts them on older finished seasons, and keeps the new ones only if their error is lower on the three most recent finished seasons. It prints both errors, then refits on every finished season and saves `models/simulator.joblib` and `models/sim_params.json`. Commit `sim_params.json`.
+6. `python -m pytest tests`.
+
+During the season, rerun step 4 when new results arrive, then `python -m src.simulate 2027_01_KC_BUF` for any game in the schedule. It loads the saved simulator and does not refit.
+
+- `python -m src.simulate --train --through 2018` runs the update as of an earlier season; `--fit` refits without touching the settings.
+- `python -m src.simulate --replay` compares simulated with actual games on the seasons the settings came from.
+- `python -m src.synthetic` tests the simulator on fake games. They stay in `data/synthetic/` and are never scored.
+
 ## Roadmap
 
 - [x] Data loader and exploration
