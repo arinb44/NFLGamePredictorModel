@@ -1,0 +1,17 @@
+game_id,away,home,p_home,p_vegas,model_spread,vegas_spread,factor_1,factor_2,factor_3
+2026_17_BAL_CIN,BAL,CIN,0.8026,0.827,CIN -10.5,CIN -10.5,BAL +8.5% Defense,CIN +7.8% Fatigue,CIN +7.2% Missing defenders
+2026_17_KC_LAC,KC,LAC,0.2406,0.2316,KC -8,KC -7.5,KC +9.2% Offense,KC +8.2% Defense,KC +7.1% Scoring & record
+2026_17_WAS_JAX,WAS,JAX,0.7534,0.7269,JAX -8.5,JAX -6.5,JAX +7.5% Scoring & record,JAX +6.7% Home field,JAX +4.1% Defense
+2026_17_BUF_MIA,BUF,MIA,0.0714,0.1002,BUF -19.5,BUF -15.5,BUF +14.9% Scoring & record,BUF +12.1% Quarterback,BUF +8.2% Offense
+2026_17_DEN_NE,DEN,NE,0.3362,0.4347,DEN -3.5,DEN -2.5,DEN +7.1% Quarterback,NE +7.0% Home field,DEN +5.7% Defense
+2026_17_DET_CHI,DET,CHI,0.5113,0.6778,CHI -0.5,CHI -5.5,CHI +7.0% Home field,DET +3.6% Quarterback,DET +3.2% Offense
+2026_17_IND_CLE,IND,CLE,0.5556,0.7165,CLE -2.5,CLE -6.5,CLE +7.0% Home field,IND +3.5% Fatigue,CLE +3.2% Scoring & record
+2026_17_LA_TB,LA,TB,0.4061,0.3639,LA -2,LA -3.5,TB +7.0% Home field,LA +6.8% Offense,LA +3.2% Missing defenders
+2026_17_LV_ARI,LV,ARI,0.4474,0.304,LV -1.5,LV -5.5,ARI +7.0% Home field,LV +4.4% Scoring & record,LV +3.5% Quarterback
+2026_17_MIN_NYJ,MIN,NYJ,0.4982,0.363,MIN -0.5,MIN -4.5,NYJ +7.0% Home field,MIN +6.0% Defense,NYJ +4.0% Offense
+2026_17_NO_ATL,NO,ATL,0.4716,0.4493,Pick'em,NO -2.5,ATL +7.0% Home field,NO +3.5% Defense,NO +3.2% Scoring & record
+2026_17_NYG_DAL,NYG,DAL,0.634,0.5896,DAL -4,DAL -3,DAL +8.7% Quarterback,DAL +7.4% Offense,DAL +6.0% Home field
+2026_17_PHI_SF,PHI,SF,0.9402,0.911,SF -21,SF -16.5,SF +15.6% Quarterback,SF +11.1% Offense,SF +6.9% Scoring & record
+2026_17_PIT_TEN,PIT,TEN,0.4547,0.4421,PIT -2,PIT -2.5,PIT +10.3% Defense,TEN +6.9% Home field,PIT +6.7% Scoring & record
+2026_17_SEA_CAR,SEA,CAR,0.3386,0.3652,SEA -4.5,SEA -3.5,SEA +11.3% Defense,CAR +6.9% Home field,SEA +4.8% Scoring & record
+2026_17_HOU_GB,HOU,GB,0.6541,0.6092,GB -4,GB -3.5,GB +7.0% Home field,GB +3.5% Quarterback,GB +3.0% Offense
