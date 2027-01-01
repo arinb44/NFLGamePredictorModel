@@ -406,10 +406,15 @@ def model_controls():
         st.warning("Run python -m src.train to create the model.")
         return
     trained = load_model(path.stat().st_mtime)["trained_through"]
+    if sys.platform == "emscripten":
+        st.link_button("Refresh data and run both models",
+                       "https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml",
+                       type="primary")
+        st.caption("Opens GitHub Actions. With write access, select Run workflow on main, "
+                   "then reload this page after deployment finishes.")
+        return
     updated = pd.Timestamp((PROCESSED_DIR / "games_features.parquet").stat().st_mtime, unit="s", tz="UTC")
     st.caption(f"Win model trained through {trained} · Features saved {updated:%b %d, %Y %H:%M UTC}")
-    if sys.platform == "emscripten":
-        return
     if "refresh_result" in st.session_state:
         message, warnings = st.session_state.pop("refresh_result")
         if warnings:
@@ -532,8 +537,8 @@ if page == "Home":
             '<span class="fw-hov"> Hover a player to see the assignment.</span></p></header>')
     if SIM_REPORT.exists():
         st.button("View drive simulations · This Week", on_click=theme.go, args=("This Week",))
-    theme.home_field()
     model_controls()
+    theme.home_field()
     theme.footer()
     st.stop()
 

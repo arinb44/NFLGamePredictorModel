@@ -16,6 +16,7 @@ RELEASE_URL = f"https://github.com/{REPO}/releases/download/{RELEASE_TAG}"
 
 # asset name -> local path. Everything the dashboard reads that isn't in git.
 BUNDLE = {
+    "simulations.csv": ROOT / "reports" / "simulations.csv",
     "games_features.parquet": PROCESSED_DIR / "games_features.parquet",
     "oos_predictions.parquet": PROCESSED_DIR / "oos_predictions.parquet",
     "missing_players.parquet": PROCESSED_DIR / "missing_players.parquet",

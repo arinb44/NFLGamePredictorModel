@@ -61,6 +61,7 @@ def build():
     tracked = subprocess.run(["git", "ls-files", *TRACKED], cwd=ROOT, capture_output=True, text=True,
                              check=True).stdout.split()
     files = [ROOT / f for f in tracked if f.endswith((".py", ".csv", ".json", ".toml", ".svg", ".png"))] + list(BUNDLE.values())
+    files = list(dict.fromkeys(files))  # Some published reports are also tracked.
     missing = [str(p) for p in files if not p.exists()]
     if missing:
         raise SystemExit(f"Missing files (run the pipeline or src.publish.download first): {missing}")

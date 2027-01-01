@@ -1,0 +1,60 @@
+name: Refresh data and run both models
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-predictions
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 2
+      NFL_WEATHER_WINDOW: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - run: pip install -r app/requirements.txt
+      - uses: actions/cache@v5
+        with:
+          path: data/raw
+          key: nfl-history-v1-${{ hashFiles('src/config.py') }}
+      - name: Load saved models and historical weather
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/processed
+          gh release download dashboard-data -p '*.joblib' -D models
+          gh release download dashboard-data -p game_weather.parquet -D data/processed
+      - name: Refresh nflverse data and run the win model
+        run: python -m src.predict --refresh --top 3
+      - name: Run 10,000 drive simulations per matchup
+        run: python -m src.sim_report
+      - name: Publish results after both models finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c 'from src.matchups import blitz_team_games; blitz_team_games().to_parquet("data/processed/blitz_team_games.parquet", index=False)'
+          gh release upload dashboard-data --clobber reports/simulations.csv data/raw/schedules.parquet data/processed/{blitz_team_games,game_weather,games_features,missing_players,qb_status,team_games}.parquet
+  deploy:
+    needs: refresh
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
