@@ -37,16 +37,37 @@ function failed(code) {
 }
 function monitor(run) {
   if (run.status === "completed") {
-    statusLine.textContent = run.conclusion === "success" ? "Both models finished and the dashboard is updated." : "Refresh ended with " + run.conclusion + ".";
-    document.querySelector("#dashboard").search = "?run=" + run.id;
-    start.hidden = false;
+    if (run.conclusion === "success") {
+      const dashboard = document.querySelector("#dashboard");
+      dashboard.search = "?run=" + run.id;
+      statusLine.textContent = "Predictions published. Opening This Week…";
+      location.replace(dashboard.href);
+    } else {
+      statusLine.textContent = "Refresh ended with " + run.conclusion + ". Check GitHub Actions for details.";
+      start.hidden = false;
+    }
     return;
   }
-  statusLine.textContent = "Refresh " + (run.status === "queued" ? "queued." : "in progress.") + " The two models and deployment take several minutes.";
-  timer = setTimeout(() => call("/status",{id:run.id}).then(monitor).catch(err => {
-    if (err === 401) return failed(err);
-    statusLine.textContent = "Run " + run.id + " started. Status is temporarily unavailable. Check its progress in Actions.";
-  }), 15000);
+  statusLine.textContent = "Refresh " + (run.status === "queued" ? "queued." : "in progress.") +
+    " Keep this tab open. This Week will load automatically after publication.";
+  poll(run.id, 0);
+}
+function poll(id, failures) {
+  timer = setTimeout(async () => {
+    try {
+      const result = await call("/status", {id});
+      if (!logout.hidden) monitor(result);
+    } catch (err) {
+      if (logout.hidden) return;
+      if (err === 401) return failed(err);
+      if (failures >= 4 || typeof err === "string" && !["upstream", "unavailable"].includes(err)) {
+        statusLine.textContent = "Run " + id + " started. Check GitHub Actions for its latest status.";
+        return;
+      }
+      statusLine.textContent = "Run " + id + " started. Reconnecting to check progress…";
+      poll(id, failures + 1);
+    }
+  }, failures ? 30000 : 15000);
 }
 async function run() {
   start.hidden = true;

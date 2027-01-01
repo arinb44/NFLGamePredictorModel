@@ -13,8 +13,7 @@ if (owner) document.addEventListener("click", event => {
   const form = document.createElement("form");
   form.method = "post";
   form.action = link.href;
-  form.target = "_blank";
-  form.rel = "noopener";
+  form.target = "_self";
   document.body.append(form);
   form.submit();
   form.remove();

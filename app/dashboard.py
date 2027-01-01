@@ -410,7 +410,7 @@ def model_controls():
         owner = json.loads((ROOT / "config" / "refresh.json").read_text())["owner_url"]
         if owner:
             st.link_button("Refresh data and run both models", owner + "/launch", type="primary")
-            st.caption("Owner only. Opens the private refresh service in a new tab. "
+            st.caption("Owner only. This tab returns to This Week when the updated predictions are live. "
                        "[Run via GitHub Actions](https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml)")
         else:
             st.link_button("Refresh via GitHub Actions",
@@ -498,7 +498,8 @@ LEDES = {
     "Model": "How well the probabilities hold up, how the spreads compare with Vegas, and what the model weighs most.",
 }
 
-page = st.session_state.setdefault("page", "Home")
+# A completed owner refresh returns to the current predictions on the first render.
+page = st.session_state.setdefault("page", "This Week" if str(st.query_params.get("run", "")).isdigit() else "Home")
 if page not in theme.SECTIONS:
     page = st.session_state.page = "Home"
 
