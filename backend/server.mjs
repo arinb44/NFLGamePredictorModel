@@ -39,8 +39,15 @@ export function ownerService(env, request = fetch) {
     });
     if (!response.ok) {
       const limited = response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0";
+      // Map known responses to safe labels. Never forward or log GitHub response bodies.
+      let denied = "permissions";
+      if (response.status === 403 && !limited) {
+        const {message} = await response.json().catch(() => ({}));
+        if (/resource not accessible by (personal access token|integration)/i.test(message)) denied = "token_access";
+        else if (/SAML|IP allow list|organization policy/i.test(message)) denied = "policy";
+      }
       const code = limited ? "rate_limit" : ({
-        401:"credentials", 403:"permissions", 404:"repository", 422:"workflow"
+        401:"credentials", 403:denied, 404:"repository", 422:"workflow"
       }[response.status] || "upstream");
       throw Object.assign(new Error("GitHub request failed"), {reason:code, http:response.status});
     }

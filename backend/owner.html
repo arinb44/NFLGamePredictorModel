@@ -9,6 +9,12 @@ h1{font:38px Georgia;margin:12px 0}small,a{color:#e3a83c}p{color:#d0c4b2}
 input,button{font:inherit;padding:12px;border-radius:8px;border:none;margin:8px 0}
 input{width:100%;box-sizing:border-box}button{cursor:pointer;background:#e3a83c;color:#14110f;font-weight:600}
 #logout{color:#f1e9dc;background:transparent}
+nav{display:grid;gap:10px;margin-top:20px;border-top:1px solid #493d31;padding-top:20px}
+nav a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;
+border:1px solid #756047;background:#251f19;border-radius:8px;text-decoration:none;font-weight:600}
+nav a:hover{background:#342b21;border-color:#e3a83c}
+nav a:active{background:#433425}
+a:focus-visible,button:focus-visible{outline:3px solid #f1e9dc;outline-offset:3px}
 </style>
 <small>FOURTH AND WHY · OWNER</small>
 <h1>Refresh predictions</h1>
@@ -20,7 +26,9 @@ input{width:100%;box-sizing:border-box}button{cursor:pointer;background:#e3a83c;
 </form>
 <button id="start" hidden>Run both models</button>
 <button id="logout" hidden>Sign out</button>
-<p id="actions" hidden><a href="https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml">Check GitHub Actions</a></p>
-<p><a id="dashboard" href="https://arinb44.github.io/NFLGamePredictorModel/">Return to dashboard</a></p>
+<nav aria-label="Refresh links">
+<a id="actions" target="_blank" rel="noopener" href="https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml">Check GitHub Actions <span aria-hidden="true">↗</span></a>
+<a id="dashboard" href="https://arinb44.github.io/NFLGamePredictorModel/">Return to dashboard <span aria-hidden="true">→</span></a>
+</nav>
 <script src="/owner.js"></script>
 </html>

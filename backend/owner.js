@@ -21,6 +21,8 @@ function failed(code) {
   } else {
     const messages = {
       credentials: "GitHub rejected the saved token. Replace REFRESH_TOKEN in Render and deploy the change.",
+      token_access: "GitHub blocked this token. In its repository permissions, select NFLGamePredictorModel and set Actions to Read and write. If you replaced the token, update REFRESH_TOKEN in Render.",
+      policy: "GitHub blocked this request under an access policy. Check the repository owner’s token restrictions.",
       permissions: "GitHub denied access. Check that the saved token includes NFLGamePredictorModel with Actions read and write permission.",
       repository: "GitHub could not find the workflow with this token. Check repository access and refresh.yml.",
       workflow: "GitHub rejected the workflow configuration. Check the main branch and workflow inputs.",
@@ -30,14 +32,13 @@ function failed(code) {
       403: "The browser blocked the owner request. Reopen the owner page and sign in again."
     };
     statusLine.textContent = messages[code] || "GitHub did not confirm the request. Check Actions before retrying.";
-    document.querySelector("#actions").hidden = false;
     start.hidden = false;
   }
 }
 function monitor(run) {
   if (run.status === "completed") {
     statusLine.textContent = run.conclusion === "success" ? "Both models finished and the dashboard is updated." : "Refresh ended with " + run.conclusion + ".";
-    document.querySelector("#dashboard").href += "?run=" + run.id;
+    document.querySelector("#dashboard").search = "?run=" + run.id;
     start.hidden = false;
     return;
   }
@@ -45,7 +46,6 @@ function monitor(run) {
   timer = setTimeout(() => call("/status",{id:run.id}).then(monitor).catch(err => {
     if (err === 401) return failed(err);
     statusLine.textContent = "Run " + run.id + " started. Status is temporarily unavailable. Check its progress in Actions.";
-    document.querySelector("#actions").hidden = false;
   }), 15000);
 }
 async function run() {
