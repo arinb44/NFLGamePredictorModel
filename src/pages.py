@@ -43,6 +43,27 @@ INDEX = f"""<!doctype html>
 </head>
 <body>
   <div id="root"></div>
+  <dialog id="refresh" aria-label="Refresh predictions" style="background:#1d1915;border:1px solid #69583e;border-radius:14px;padding:0;width:min(420px,94vw)">
+    <iframe title="Refresh predictions" sandbox="allow-scripts" style="display:block;border:none;width:100%;height:min(430px,85vh)"></iframe>
+  </dialog>
+  <script>
+    const modal = document.querySelector("#refresh");
+    const frame = modal.querySelector("iframe");
+    document.addEventListener("click", event => {{
+      const link = event.target.closest('a[href$="/NFLGamePredictorModel/refresh.html"]');
+      if (!link) return;
+      event.preventDefault();
+      if (!frame.hasAttribute("src")) frame.src = "./refresh.html?v=VERSION";
+      modal.showModal();
+      frame.contentWindow.postMessage("focus", "*");
+    }}, true);
+    modal.addEventListener("close", () => frame.contentWindow.postMessage("clear", "*"));
+    window.addEventListener("message", event => {{
+      if (event.source !== frame.contentWindow) return;
+      if (event.data === "close") modal.close();
+      if (event.data === "reload") location.replace("./?updated=" + Date.now());
+    }});
+  </script>
   <script type="module">
     import {{ mount }} from "{STLITE}/stlite.js";
     mount({{
@@ -70,7 +91,11 @@ def build():
         for p in files:
             z.write(p, p.relative_to(ROOT))
     version = hashlib.sha256((SITE / "bundle.zip").read_bytes()).hexdigest()[:12]
-    (SITE / "index.html").write_text(INDEX.replace("./bundle.zip", f"./bundle.zip?v={version}"))
+    shutil.copy(ROOT / "app" / "refresh.js", SITE)
+    template = (ROOT / "app" / "refresh.html").read_text()
+    (SITE / "refresh.html").write_text(template.replace("?v=VERSION", f"?v={version}"))
+    index = INDEX.replace("./bundle.zip", f"./bundle.zip?v={version}")
+    (SITE / "index.html").write_text(index.replace("?v=VERSION", f"?v={version}"))
     for icon in ICONS:  # the browser tab and home-screen icons
         shutil.copy(ROOT / icon, SITE)
     size = (SITE / "bundle.zip").stat().st_size / 1e6
