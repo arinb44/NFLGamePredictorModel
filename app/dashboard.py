@@ -391,7 +391,6 @@ def simulation_card(game):
         st.caption("No drive simulation is available for this matchup yet.")
         return
     sim = row.iloc[0]
-    st.subheader("Drive simulator")
     away, home = st.columns(2)
     away.metric(f"{game.away_team} win chance", f"{1 - sim.p_sim:.1%}")
     home.metric(f"{game.home_team} win chance", f"{sim.p_sim:.1%}")
@@ -555,6 +554,7 @@ if page == "This Week":
     model_path = MODELS_DIR / "logistic.joblib"
     bundle = load_model(model_path.stat().st_mtime)
 
+    forecast = st.container(key="forecast")
     model_controls()
     cur_games = current_games()
     wk_all = sorted(cur_games.week.unique())
@@ -630,6 +630,21 @@ if page == "This Week":
     if not picked:
         sel = wg[~played_now].game_id.iloc[0] if (~played_now).any() else wg.game_id.iloc[0]
 
+    if SIM_REPORT.exists():
+        with forecast:
+            st.subheader("Drive simulator")
+            labels = {g.game_id: f"{g.away_team} at {g.home_team}" for g in wg.itertuples()}
+            key = f"sim_game_{week}"
+            if st.session_state.get(key) != sel:
+                st.session_state[key] = sel
+
+            def select_sim_game():
+                st.session_state.update(detail_game=st.session_state[key], picked=True)
+
+            st.selectbox(f"{week_name(week)} matchup", list(labels), key=key,
+                         format_func=labels.get, on_change=select_sim_game)
+            simulation_card(wg.loc[wg.game_id == sel].iloc[0])
+
     n_up = int((~played_now).sum())
     days = wg.kickoff.dropna()
     span = (f"{days.min():%A %b %-d} to {days.max():%A %b %-d}" if days.dt.date.nunique() > 1
@@ -684,7 +699,6 @@ if page == "This Week":
     venue = venues.get(r.game_id, "") + (" · neutral site" if r.neutral else "")
     with detail_col, st.container(key="detail"):
         st.html(mc.panel_html(r, e, meta, venue, tags(r), spread, note, played))
-        simulation_card(r)
         st.markdown(mc.route_svg(waterfall(e), r.home_team, r.away_team, r.p_vegas, meta), unsafe_allow_html=True)
         f = pd.DataFrame(e["all_factors"])
         f = f[f.pct_points.abs() >= 0.001]
@@ -709,7 +723,7 @@ if page == "This Week":
         if st.session_state.pop("scroll", False):
             # After a tap, bring the panel's top into view when it sits above the viewport or the columns are stacked.
             import streamlit.components.v1 as components
-            components.html(f"<script>/*{sel}*/const d=parent.document.querySelector('.st-key-detail');"
+            components.html(f"<script>/*{sel}*/const d=parent.document.querySelector('.st-key-forecast, .st-key-detail');"
                             "if(d&&(d.getBoundingClientRect().top<0||parent.innerWidth<=1180))d.scrollIntoView({block:'start'});"
                             "</script>", height=0)
 

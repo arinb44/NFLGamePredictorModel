@@ -8,6 +8,7 @@ The browser can't download from GitHub releases or nflverse (no CORS headers), s
 dashboard reads goes into bundle.zip: its code, the git-tracked reports and the published data
 bundle. The Pages workflow (.github/workflows/pages.yml) downloads that bundle and runs this.
 """
+import hashlib
 import json
 import shutil
 import subprocess
@@ -67,7 +68,8 @@ def build():
     with zipfile.ZipFile(SITE / "bundle.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for p in files:
             z.write(p, p.relative_to(ROOT))
-    (SITE / "index.html").write_text(INDEX)
+    version = hashlib.sha256((SITE / "bundle.zip").read_bytes()).hexdigest()[:12]
+    (SITE / "index.html").write_text(INDEX.replace("./bundle.zip", f"./bundle.zip?v={version}"))
     for icon in ICONS:  # the browser tab and home-screen icons
         shutil.copy(ROOT / icon, SITE)
     size = (SITE / "bundle.zip").stat().st_size / 1e6
