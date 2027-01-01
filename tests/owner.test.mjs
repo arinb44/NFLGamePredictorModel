@@ -48,3 +48,18 @@ test("direct launch links open the manual page and dashboard submissions keep on
   assert.equal(launch.redirected, false);
   assert.match(await launch.text(), /Owner password/);
 });
+
+test("reports actionable dispatch failures without forwarding upstream bodies", async t => {
+  let code;
+  const server = ownerService(env, async () => new Response(code === 204 ? null : "private upstream body", {status:code}));
+  await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+  t.after(() => server.close());
+  const headers = {origin,"content-type":"application/json"};
+  const post = (path, body={}) => fetch("http://127.0.0.1:"+server.address().port+path,
+    {method:"POST",headers,body:JSON.stringify(body)});
+  headers.cookie = (await post("/login",{password})).headers.get("set-cookie").split(";")[0];
+  for (const [status,reason] of [[401,"credentials"],[403,"permissions"],[404,"repository"],[204,"accepted"]]) {
+    code = status;
+    assert.deepEqual(await (await post("/run")).json(), {reason});
+  }
+});

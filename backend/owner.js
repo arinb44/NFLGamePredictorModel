@@ -7,7 +7,10 @@ const logout = document.querySelector("#logout");
 let timer;
 async function call(path, data = {}) {
   const res = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)});
-  if (!res.ok) throw res.status;
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw error.reason || res.status;
+  }
   return res.json();
 }
 function failed(code) {
@@ -16,19 +19,34 @@ function failed(code) {
     start.hidden = logout.hidden = true;
     statusLine.textContent = "Sign in with your private owner password. This device stays signed in for 30 days.";
   } else {
-    statusLine.textContent = "Could not confirm the refresh. Check your connection and workflow status before retrying.";
+    const messages = {
+      credentials: "GitHub rejected the saved token. Replace REFRESH_TOKEN in Render and deploy the change.",
+      permissions: "GitHub denied access. Check that the saved token includes NFLGamePredictorModel with Actions read and write permission.",
+      repository: "GitHub could not find the workflow with this token. Check repository access and refresh.yml.",
+      workflow: "GitHub rejected the workflow configuration. Check the main branch and workflow inputs.",
+      rate_limit: "GitHub is rate limiting requests. Wait before trying again.",
+      accepted: "GitHub accepted the request but did not return a run ID. Check Actions before retrying.",
+      409: "A refresh is already starting. Wait a moment and check Actions.",
+      403: "The browser blocked the owner request. Reopen the owner page and sign in again."
+    };
+    statusLine.textContent = messages[code] || "GitHub did not confirm the request. Check Actions before retrying.";
+    document.querySelector("#actions").hidden = false;
     start.hidden = false;
   }
 }
 function monitor(run) {
   if (run.status === "completed") {
     statusLine.textContent = run.conclusion === "success" ? "Both models finished and the dashboard is updated." : "Refresh ended with " + run.conclusion + ".";
-    document.querySelector("a").href += "?run=" + run.id;
+    document.querySelector("#dashboard").href += "?run=" + run.id;
     start.hidden = false;
     return;
   }
   statusLine.textContent = "Refresh " + (run.status === "queued" ? "queued." : "in progress.") + " The two models and deployment take several minutes.";
-  timer = setTimeout(() => call("/status",{id:run.id}).then(monitor).catch(failed), 15000);
+  timer = setTimeout(() => call("/status",{id:run.id}).then(monitor).catch(err => {
+    if (err === 401) return failed(err);
+    statusLine.textContent = "Run " + run.id + " started. Status is temporarily unavailable. Check its progress in Actions.";
+    document.querySelector("#actions").hidden = false;
+  }), 15000);
 }
 async function run() {
   start.hidden = true;

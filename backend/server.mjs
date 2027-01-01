@@ -30,14 +30,37 @@ export function ownerService(env, request = fetch) {
 
   let active = null, starting = false;
   async function github(path, start=false) {
-    const response = await request(api + path, {
+    const url = path === "/user" ? "https://api.github.com/user" : api + path;
+    const response = await request(url, {
       method: start ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(15000),
-      headers: {Authorization: "Bearer " + token, "X-GitHub-Api-Version":"2026-03-10",
+      headers: {"User-Agent":"Fourth-and-Why", Authorization: "Bearer " + token, "X-GitHub-Api-Version":"2026-03-10",
         Accept:"application/vnd.github+json", "Content-Type":"application/json"},
       body: start ? JSON.stringify({ref:"main"}) : undefined
     });
-    if (!response.ok) throw new Error("GitHub request failed");
+    if (!response.ok) {
+      const limited = response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0";
+      const code = limited ? "rate_limit" : ({
+        401:"credentials", 403:"permissions", 404:"repository", 422:"workflow"
+      }[response.status] || "upstream");
+      throw Object.assign(new Error("GitHub request failed"), {reason:code, http:response.status});
+    }
+    if (response.status === 204) throw Object.assign(new Error("Missing run ID"),{reason:"accepted"});
+
     return response.json();
+  }
+  // Verify authentication and read access without dispatching a workflow or logging credentials.
+  if (configured && env === process.env) {
+    (async () => {
+      for (const path of ["/user", "/workflows/refresh.yml"]) {
+        try {
+          await github(path);
+          console.info("Refresh check", path, "OK");
+        } catch (err) {
+          console.error("Refresh check", path, err.http || "network", err.reason || "unavailable");
+          break;
+        }
+      }
+    })();
   }
   async function status(id) {
     const run = await github("/runs/" + id);
@@ -104,11 +127,14 @@ export function ownerService(env, request = fetch) {
           if (active) return reply(200,running);
         }
         const result = await github("/workflows/refresh.yml/dispatches",true);
-        if (!Number.isSafeInteger(result.workflow_run_id)) throw new Error("No run ID");
+        if (!Number.isSafeInteger(result.workflow_run_id)) throw Object.assign(new Error("No run ID"),{reason:"accepted"});
         active = result.workflow_run_id;
         return reply(200,{id:active,status:"queued"});
       } finally { starting = false; }
-    } catch { return reply(502,{}); }
+    } catch (err) {
+      console.error("Refresh request", path === "/run" ? "dispatch" : "status", err.http || "unknown", err.reason || "unavailable");
+      return reply(502,{reason:err.reason || "unavailable"});
+    }
   });
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href)
