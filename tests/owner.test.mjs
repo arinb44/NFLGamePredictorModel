@@ -63,3 +63,19 @@ test("reports actionable dispatch failures without forwarding upstream bodies", 
     assert.deepEqual(await (await post("/run")).json(), {reason});
   }
 });
+
+test("maps actual workflow job steps to progress stages", async () => {
+  const {refreshStage} = await import("../backend/server.mjs");
+  const job = {name:"refresh",status:"in_progress",started_at:"setup",steps:[]};
+  assert.equal(refreshStage([]),null);
+  assert.equal(refreshStage([job]).index,0);
+  job.steps.push({name:"Refresh nflverse data and run the win model",started_at:"win"});
+  assert.equal(refreshStage([job]).index,1);
+  const sim = {name:"Run 10,000 drive simulations per matchup",started_at:"sim"};
+  job.steps.push(sim);
+  assert.equal(refreshStage([job]).index,2);
+  Object.assign(sim,{completed_at:"upload",conclusion:"success"});
+  assert.equal(refreshStage([job]).index,3);
+  job.conclusion = "success";
+  assert.equal(refreshStage([job,{name:"deploy / deploy",started_at:"publish",status:"in_progress"}]).index,4);
+});

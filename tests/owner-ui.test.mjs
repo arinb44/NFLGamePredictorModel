@@ -6,8 +6,11 @@ import {readFileSync} from "node:fs";
 async function openOwner(results) {
   const fields = {"#dashboard": new URL("https://arinb44.github.io/NFLGamePredictorModel/")};
   const calls = [], timers = [], redirects = [];
+  const steps = ["Setup","Win model","Drive simulator","Upload","Publish"].map(textContent =>
+    ({textContent,dataset:{},setAttribute(){},removeAttribute(){}}));
   const context = {
-    document:{querySelector: key => fields[key] ??= {}},
+    setInterval() {}, clearInterval() {},
+    document:{querySelectorAll:()=>steps, querySelector: key => fields[key] ??= {}},
     location:{pathname:"/launch",replace:url => redirects.push(url)},
     performance:{getEntriesByType:()=>[{type:"navigate"}]},
     setTimeout: fn => timers.push(fn),
@@ -20,7 +23,7 @@ async function openOwner(results) {
   };
   vm.runInNewContext(readFileSync("backend/owner.js","utf8"), context);
   await new Promise(resolve => setImmediate(resolve));
-  return {calls, redirects, fields, tick: () => timers.shift()()};
+  return {calls, redirects, fields, steps, tick: () => timers.shift()()};
 }
 
 test("waits through deployment and retries only status before returning to fresh predictions", async () => {
@@ -40,4 +43,22 @@ test("failed publication stays on the owner page", async () => {
   assert.deepEqual(ui.redirects, []);
   assert.match(ui.fields["[role=status]"].textContent,/failure/);
   assert.equal(ui.fields["#start"].hidden,false);
+});
+
+test("shows live model, estimated time and capped progress during a slow deployment", async () => {
+  const stage = (index, elapsed) => ({id:77,status:"in_progress",stage:{index,elapsed}});
+  const ui = await openOwner([stage(1,15),stage(2,20),stage(4,120),{id:77,status:"completed",conclusion:"success"}]);
+  assert.equal(ui.steps[1].dataset.state,"current");
+  assert.match(ui.fields["#eta"].textContent,/to reload/);
+  const win = ui.fields["#bar"].value;
+  await ui.tick();
+  assert.equal(ui.steps[1].dataset.state,"done");
+  assert.equal(ui.steps[2].dataset.state,"current");
+  assert.ok(ui.fields["#bar"].value > win);
+  await ui.tick();
+  assert.ok(ui.fields["#bar"].value < 100);
+  assert.match(ui.fields["#eta"].textContent,/longer/);
+  assert.deepEqual(ui.redirects,[]);
+  await ui.tick();
+  assert.equal(ui.redirects.length,1);
 });

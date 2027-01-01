@@ -10,6 +10,23 @@ const cookie = "__Host-fourth_owner";
 const html = readFileSync(new URL("owner.html", import.meta.url));
 const script = readFileSync(new URL("owner.js", import.meta.url));
 
+// Step names come from refresh.yml. A completed refresh still has a Pages job to run.
+export function refreshStage(jobs) {
+  const refresh = jobs.find(job => job.name === "refresh");
+  if (!refresh || refresh.status === "queued") return null;
+  const steps = refresh.steps || [];
+  const win = steps.find(step => step.name.includes("win model"));
+  const sim = steps.find(step => step.name.includes("drive simulations"));
+  const deploy = jobs.find(job => job.name.startsWith("deploy"));
+  if (deploy?.started_at && deploy.status !== "queued" && refresh.conclusion === "success")
+    return {index:4, since:deploy.started_at};
+  if (sim?.completed_at && sim.conclusion === "success")
+    return {index:3, since:sim.completed_at};
+  if (sim?.started_at) return {index:2, since:sim.started_at};
+  if (win?.started_at) return {index:1, since:win.started_at};
+  return {index:0, since:refresh.started_at};
+}
+
 export function ownerService(env, request = fetch) {
   const password = env.OWNER_PASSWORD;
   const token = env.REFRESH_TOKEN?.trim();
@@ -72,7 +89,17 @@ export function ownerService(env, request = fetch) {
   async function status(id) {
     const run = await github("/runs/" + id);
     if (run.status === "completed" && active === id) active = null;
-    return {id, status:run.status, conclusion:run.conclusion};
+    const result = {id, status:run.status, conclusion:run.conclusion};
+    if (run.status === "in_progress") {
+      // Missing step details must never interrupt completion polling.
+      try {
+        const {jobs} = await github("/runs/" + id + "/jobs");
+        const stage = refreshStage(jobs);
+        if (stage) result.stage = {index:stage.index,
+          elapsed: Math.max(0, (Date.now() - Date.parse(stage.since)) / 1000) || 0};
+      } catch { /* Retry on the next poll. */ }
+    }
+    return result;
   }
 
   return createServer(async (req,res) => {

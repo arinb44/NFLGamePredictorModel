@@ -4,7 +4,52 @@ const form = document.querySelector("form");
 const password = document.querySelector("#password");
 const start = document.querySelector("#start");
 const logout = document.querySelector("#logout");
-let timer;
+let timer, ticker;
+// Mean seconds from successful runs 53063210805 and 53074186456, including deployment queue.
+const durations = [29, 40, 67, 18, 32];
+const total = durations.reduce((a,b) => a+b);
+const progress = document.querySelector("#progress");
+const bar = document.querySelector("#bar");
+const eta = document.querySelector("#eta");
+const percent = document.querySelector("#percent");
+const stages = Array.from(document.querySelectorAll("#progress li"));
+
+function showProgress(run) {
+  clearInterval(ticker);
+  progress.hidden = false;
+  const index = run.stage?.index ?? -1;
+  stages.forEach((step, i) => {
+    step.dataset.state = i < index ? "done" : i === index ? "current" : "pending";
+    if (i === index) step.setAttribute("aria-current","step");
+    else step.removeAttribute("aria-current");
+  });
+  if (index < 0) {
+    bar.value = 0;
+    percent.textContent = run.status === "queued" ? "Queued" : "Starting";
+    eta.textContent = "About 3 min once started";
+    return;
+  }
+  const before = durations.slice(0,index).reduce((a,b) => a+b,0);
+  const duration = durations[index];
+  const received = Date.now();
+  function draw() {
+    const seconds = run.stage.elapsed + (Date.now() - received)/1000;
+    // Never advance to the next stage based on the clock alone.
+    const estimated = before + Math.min(seconds, duration * 0.95);
+    bar.value = Math.min(99, Math.floor(estimated * 100 / total));
+    percent.textContent = "≈ " + bar.value + "%";
+    const remaining = Math.ceil(total - before - Math.min(duration, seconds));
+    const minutes = Math.floor(remaining / 60);
+    const time = (minutes ? minutes + "m " : "") + remaining % 60 + "s";
+    eta.textContent = seconds >= duration ? "Taking longer than usual" : "About " + time + " to reload";
+  }
+  draw();
+  ticker = setInterval(draw,1000);
+}
+function stopProgress() {
+  clearInterval(ticker);
+  progress.hidden = true;
+}
 async function call(path, data = {}) {
   const res = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)});
   if (!res.ok) {
@@ -14,6 +59,7 @@ async function call(path, data = {}) {
   return res.json();
 }
 function failed(code) {
+  stopProgress();
   if (code === 401) {
     form.hidden = false;
     start.hidden = logout.hidden = true;
@@ -37,6 +83,7 @@ function failed(code) {
 }
 function monitor(run) {
   if (run.status === "completed") {
+    stopProgress();
     if (run.conclusion === "success") {
       const dashboard = document.querySelector("#dashboard");
       dashboard.search = "?run=" + run.id;
@@ -48,8 +95,12 @@ function monitor(run) {
     }
     return;
   }
-  statusLine.textContent = "Refresh " + (run.status === "queued" ? "queued." : "in progress.") +
-    " Keep this tab open. This Week will load automatically after publication.";
+  showProgress(run);
+  const current = stages[run.stage?.index];
+  const message = current ? ["Preparing data and models", "Refreshing NFL data and running the win model",
+    "Running the Monte Carlo drive simulator", "Uploading predictions", "Publishing the dashboard"][run.stage.index]
+    : run.status === "queued" ? "Waiting for a runner" : "Checking the current step";
+  statusLine.textContent = message + ". Keep this tab open for automatic reload.";
   poll(run.id, 0);
 }
 function poll(id, failures) {
@@ -59,6 +110,7 @@ function poll(id, failures) {
       if (!logout.hidden) monitor(result);
     } catch (err) {
       if (logout.hidden) return;
+      stopProgress();
       if (err === 401) return failed(err);
       if (failures >= 4 || typeof err === "string" && !["upstream", "unavailable"].includes(err)) {
         statusLine.textContent = "Run " + id + " started. Check GitHub Actions for its latest status.";
@@ -67,7 +119,7 @@ function poll(id, failures) {
       statusLine.textContent = "Run " + id + " started. Reconnecting to check progress…";
       poll(id, failures + 1);
     }
-  }, failures ? 30000 : 15000);
+  }, failures ? 15000 : 6000);
 }
 async function run() {
   start.hidden = true;
@@ -84,6 +136,7 @@ form.onsubmit = async event => {
 };
 logout.onclick = async () => {
   clearTimeout(timer);
+  stopProgress();
   try { await call("/logout"); location.replace("/"); }
   catch { statusLine.textContent = "Sign-out failed. Please retry."; }
 };

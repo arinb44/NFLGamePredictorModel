@@ -15,10 +15,35 @@ border:1px solid #756047;background:#251f19;border-radius:8px;text-decoration:no
 nav a:hover{background:#342b21;border-color:#e3a83c}
 nav a:active{background:#433425}
 a:focus-visible,button:focus-visible{outline:3px solid #f1e9dc;outline-offset:3px}
+#progress{padding:18px;background:#201b17;border:1px solid #493d31;border-radius:14px;margin:18px 0}
+#progress header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+#percent{font-size:24px;color:#e3a83c}
+#eta{font-size:14px;color:#d0c4b2;text-align:right}
+progress{appearance:none;display:block;width:100%;height:9px;border:0;background:#493d31;border-radius:9px;overflow:hidden;margin:10px 0 16px;accent-color:#e3a83c}
+progress::-webkit-progress-bar{background:#493d31}
+progress::-webkit-progress-value{background:#e3a83c;border-radius:9px}
+progress::-moz-progress-bar{background:#e3a83c}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;font-size:15px;color:#bcb0a3;padding:5px 0}
+li::before{content:"";width:10px;height:10px;border:1px solid #857567;border-radius:50%}
+li[data-state="current"]{color:#f3bd61;font-weight:600}
+li[data-state="current"]::before{background:#e3a83c;border-color:#e3a83c;box-shadow:0 0 0 3px #e3a83c26}
+li[data-state="done"]::before{content:"✓";color:#99d3ad;border-color:transparent;line-height:10px}
 </style>
 <small>FOURTH AND WHY · OWNER</small>
 <h1>Refresh predictions</h1>
 <p role="status">Checking your sign-in…</p>
+<section id="progress" hidden aria-label="Refresh progress">
+<header><strong id="percent"></strong><span id="eta"></span></header>
+<progress id="bar" max="100" value="0" aria-label="Estimated progress until dashboard reload"></progress>
+<ol>
+<li>Prepare data and models</li>
+<li>Refresh NFL data and run win model</li>
+<li>Run Monte Carlo drive simulator</li>
+<li>Upload predictions</li>
+<li>Publish dashboard</li>
+</ol>
+</section>
 <form hidden method="post" action="/login">
 <label for="password">Owner password</label>
 <input id="password" type="password" autocomplete="current-password" required>
