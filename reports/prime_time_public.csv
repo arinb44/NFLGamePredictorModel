@@ -1161,3 +1161,9 @@ captured_at,game_id,market,side,line,odds,handle_pct,bets_pct,source
 2026-12-29T14:00:13Z,2026_16_NYG_DET,spread,NYG,7.0,-105,35,33,action_network
 2026-12-29T14:00:13Z,2026_16_NYG_DET,total,over,50.5,-110,71,59,action_network
 2026-12-29T14:00:13Z,2026_16_NYG_DET,total,under,50.5,-108,29,41,action_network
+2027-01-01T14:00:16Z,2026_17_BAL_CIN,moneyline,CIN,,-600,62,95,action_network
+2027-01-01T14:00:16Z,2026_17_BAL_CIN,moneyline,BAL,,450,38,5,action_network
+2027-01-01T14:00:16Z,2026_17_BAL_CIN,spread,CIN,-11.0,-105,63,64,action_network
+2027-01-01T14:00:16Z,2026_17_BAL_CIN,spread,BAL,11.0,-105,37,36,action_network
+2027-01-01T14:00:16Z,2026_17_BAL_CIN,total,under,52.5,-113,33,48,action_network
+2027-01-01T14:00:16Z,2026_17_BAL_CIN,total,over,52.5,-105,67,52,action_network
