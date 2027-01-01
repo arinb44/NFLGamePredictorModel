@@ -410,7 +410,8 @@ def model_controls():
         owner = json.loads((ROOT / "config" / "refresh.json").read_text())["owner_url"]
         if owner:
             st.link_button("Refresh data and run both models", owner + "/launch", type="primary")
-            st.caption("Owner only. Opens the private refresh service in a new tab.")
+            st.caption("Owner only. Opens the private refresh service in a new tab. "
+                       "[Run via GitHub Actions](https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml)")
         else:
             st.link_button("Refresh via GitHub Actions",
                            "https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml")

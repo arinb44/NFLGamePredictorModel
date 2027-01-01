@@ -56,7 +56,12 @@ export function ownerService(env, request = fetch) {
     };
     const page = () => reply(200,html,"text/html; charset=utf-8");
     if (req.url === "/health") return reply(200,{configured:!!configured});
-    if (!configured) return reply(503,"Owner setup incomplete.","text/plain");
+    if (!configured) return reply(503,
+      '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>Refresh predictions</title><body style="background:#14110f;color:#f1e9dc;font:18px system-ui;margin:10%">' +
+      '<h1>Refresh setup incomplete</h1><p>The private service is waiting for its Render settings.</p>' +
+      '<a style="color:#e3a83c" href="https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml">Run via GitHub Actions</a>',
+      "text/html; charset=utf-8");
     if (req.method === "GET" && req.url === "/") return page();
     if (req.method === "GET" && req.url === "/owner.js") return reply(200,script,"text/javascript");
     // The public site can open the owner UI, never make an authenticated API request.
