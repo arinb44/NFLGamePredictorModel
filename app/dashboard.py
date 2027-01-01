@@ -57,8 +57,14 @@ def sync_hosted_data():
     return HOSTED_MARKER.read_text()
 
 
-if not (PROCESSED_DIR / "games_features.parquet").exists() or HOSTED_MARKER.exists():
-    sync_hosted_data()
+HOSTED = not (PROCESSED_DIR / "games_features.parquet").exists() or HOSTED_MARKER.exists()
+if HOSTED:
+    try:
+        sync_hosted_data()
+    except OSError:
+        if not HOSTED_MARKER.exists():
+            raise
+        st.warning("Could not sync the published bundle. Showing files already on disk.")
 
 # ---------------------------------------------------------------- style
 # Colors, fonts, CSS, the chart style and the formation navigation live in theme.py.
@@ -152,23 +158,14 @@ def bar_chart(df, x, y, tooltip, color=BLUE, horizontal=False, y_title=None, x_t
 
 
 # ---------------------------------------------------------------- data
-DATA_FILES = [PROCESSED_DIR / "games_features.parquet", PROCESSED_DIR / "oos_predictions.parquet",
-              PROCESSED_DIR / "missing_players.parquet", ROOT / "reports" / "results.json",
-              PROCESSED_DIR / "team_games.parquet"]
+@st.cache_data(max_entries=5)
+def _read_table(path, version, columns):
+    return pd.read_parquet(path, columns=columns)
 
 
-@st.cache_data(max_entries=1)
-def load(versions):
-    """Cached; `versions` (file modification times) makes the cache refresh after a pipeline rerun."""
-    games = pd.read_parquet(PROCESSED_DIR / "games_features.parquet")
-    oos_path = PROCESSED_DIR / "oos_predictions.parquet"
-    oos = pd.read_parquet(oos_path) if oos_path.exists() else None
-    missing_path = PROCESSED_DIR / "missing_players.parquet"
-    missing = pd.read_parquet(missing_path) if missing_path.exists() else None
-    results_path = ROOT / "reports" / "results.json"
-    results = pd.DataFrame(json.loads(results_path.read_text())) if results_path.exists() else None
-    team_games = pd.read_parquet(PROCESSED_DIR / "team_games.parquet")
-    return games, oos, missing, results, team_games
+def table(name, columns=None):
+    path = PROCESSED_DIR / f"{name}.parquet"
+    return _read_table(path, path.stat().st_mtime_ns, columns) if path.exists() else None
 
 
 @st.cache_data(max_entries=1)
@@ -376,14 +373,95 @@ def splits_card(sides: pd.DataFrame, meta: dict, source: str) -> str:
             f'margin-bottom:16px">{head}{body}</div>')
 
 
-games, oos, missing, results, team_games = load(tuple(f.stat().st_mtime if f.exists() else 0 for f in DATA_FILES))
-teams = team_long(games)
-played = games[games.home_win.notna()]
+@st.cache_resource
+def refresh_lock():
+    from threading import Lock
+    return Lock()
 
-if oos is not None:
-    pred = games.merge(oos[["game_id", "p_home", "p_elo", "p_vegas"]], on="game_id", how="left")
-else:
-    pred = games.assign(p_home=np.nan, p_elo=np.nan, p_vegas=np.nan)
+
+SIM_REPORT = ROOT / "reports" / "simulations.csv"
+
+
+def simulation_card(game):
+    if not SIM_REPORT.exists():
+        return
+    report = pd.read_csv(SIM_REPORT)
+    row = report[report.game_id == game.game_id]
+    if row.empty:
+        st.caption("No drive simulation is available for this matchup yet.")
+        return
+    sim = row.iloc[0]
+    st.subheader("Drive simulator")
+    away, home = st.columns(2)
+    away.metric(f"{game.away_team} win chance", f"{1 - sim.p_sim:.1%}")
+    home.metric(f"{game.home_team} win chance", f"{sim.p_sim:.1%}")
+    st.markdown(f"**Average score**  {game.away_team} {sim.sim_away:.1f} · {game.home_team} {sim.sim_home:.1f}")
+    st.caption(f"{sim.runs:,} simulations per matchup · Trained through {sim.trained_through}. "
+               f"Win chances exclude ties ({sim.tie:.1%}). The game list uses the original win model.")
+
+
+def model_controls():
+    from src.config import MODELS_DIR
+    path = MODELS_DIR / "logistic.joblib"
+    if not path.exists():
+        st.warning("Run python -m src.train to create the model.")
+        return
+    trained = load_model(path.stat().st_mtime)["trained_through"]
+    updated = pd.Timestamp((PROCESSED_DIR / "games_features.parquet").stat().st_mtime, unit="s", tz="UTC")
+    st.caption(f"Win model trained through {trained} · Features saved {updated:%b %d, %Y %H:%M UTC}")
+    if sys.platform == "emscripten":
+        return
+    if "refresh_result" in st.session_state:
+        message, warnings = st.session_state.pop("refresh_result")
+        if warnings:
+            st.warning(message + " Some sources could not be updated.")
+            st.code(warnings)
+        else:
+            st.success(message)
+    label = "Reload published data" if HOSTED else "Refresh data and predictions"
+    help_text = ("Fetch the latest published data and models." if HOSTED else
+                 "Run python -m src.predict --refresh --top 3 with the saved models. Updates local tracking.")
+    if not st.button(label, help=help_text):
+        return
+    lock = refresh_lock()
+    if not lock.acquire(blocking=False):
+        st.info("A refresh is already running.")
+        return
+    try:
+        import subprocess
+        warnings = ""
+        with st.spinner("Updating predictions… This can take several minutes."):
+            if HOSTED:
+                sync_hosted_data.clear()
+                sync_hosted_data()
+                message = "Loaded the latest published model and data."
+            else:
+                run = subprocess.run([sys.executable, "-m", "src.predict", "--refresh", "--top", "3"],
+                                     cwd=ROOT, capture_output=True, text=True, timeout=1200)
+                if run.returncode:
+                    st.error("Prediction refresh did not finish.")
+                    st.code((run.stdout + run.stderr)[-2000:])
+                    return
+                warnings = "\n".join(line for line in (run.stdout + run.stderr).splitlines()
+                                     if "could not refresh" in line or "using cached" in line)
+                message = "Rebuilt local predictions with the saved model."
+                if (MODELS_DIR / "simulator.joblib").exists():
+                    report = subprocess.run([sys.executable, "-m", "src.sim_report"], cwd=ROOT,
+                                            capture_output=True, text=True, timeout=1200)
+                    if report.returncode:
+                        warnings += "\nDrive simulator did not update. " + report.stderr[-800:]
+                    else:
+                        message += " Updated drive simulations."
+            for cached in (kickoffs, stadiums, team_meta, final_scores, prime_time_records, load_blitz):
+                cached.clear()
+            st.session_state.refresh_result = (message, warnings)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        st.error(f"Refresh failed. {exc}")
+        return
+    finally:
+        lock.release()
+    st.rerun()
+
 
 # ---------------------------------------------------------------- layout
 def week_name(w):
@@ -417,6 +495,22 @@ page = st.session_state.setdefault("page", "Home")
 if page not in theme.SECTIONS:
     page = st.session_state.page = "Home"
 
+home_columns = ["game_id", "season", "week", "home_team", "away_team", "home_score", "away_score"]
+games = table("games_features", home_columns if page == "Home" else None)
+if page in ("Teams", "Matchups"):
+    teams = team_long(games)
+if page in ("Overview", "Situational", "Matchups", "Model"):
+    played = games[games.home_win.notna()]
+if page in ("Team Analytics", "Matchups"):
+    team_games = table("team_games")
+if page in ("Players", "Games", "This Week"):
+    missing = table("missing_players")
+if page in ("Teams", "Games", "Model"):
+    oos = table("oos_predictions")
+    if page != "Model":
+        pred = (games.merge(oos[["game_id", "p_home", "p_elo", "p_vegas"]], on="game_id", how="left")
+                if oos is not None else games.assign(p_home=np.nan, p_elo=np.nan, p_vegas=np.nan))
+
 if page == "Home":
     meta, ko = team_meta(), kickoffs()
     cg = current_games().assign(kickoff=lambda d: d.game_id.map(ko)).sort_values(["kickoff", "game_id"])
@@ -437,7 +531,10 @@ if page == "Home":
             f'<div class="fw-week"><b>{week_name(wk)}</b>{card}</div>'
             '<p class="fw-hint">Every section is a player. The quarterback has this week\'s games.'
             '<span class="fw-hov"> Hover a player to see the assignment.</span></p></header>')
+    if SIM_REPORT.exists():
+        st.button("View drive simulations · This Week", on_click=theme.go, args=("This Week",))
     theme.home_field()
+    model_controls()
     theme.footer()
     st.stop()
 
@@ -458,6 +555,7 @@ if page == "This Week":
     model_path = MODELS_DIR / "logistic.joblib"
     bundle = load_model(model_path.stat().st_mtime)
 
+    model_controls()
     cur_games = current_games()
     wk_all = sorted(cur_games.week.unique())
     upcoming_weeks = sorted(cur_games[cur_games.home_score.isna()].week.unique())
@@ -586,6 +684,7 @@ if page == "This Week":
     venue = venues.get(r.game_id, "") + (" · neutral site" if r.neutral else "")
     with detail_col, st.container(key="detail"):
         st.html(mc.panel_html(r, e, meta, venue, tags(r), spread, note, played))
+        simulation_card(r)
         st.markdown(mc.route_svg(waterfall(e), r.home_team, r.away_team, r.p_vegas, meta), unsafe_allow_html=True)
         f = pd.DataFrame(e["all_factors"])
         f = f[f.pct_points.abs() >= 0.001]
@@ -616,6 +715,8 @@ if page == "This Week":
 
 # ================================================================ Overview
 elif page == "Overview":
+    results_path = ROOT / "reports" / "results.json"
+    results = pd.DataFrame(json.loads(results_path.read_text())) if results_path.exists() else None
     c = st.columns(4)
     c[0].metric("Games", f"{len(played):,}")
     c[1].metric("Seasons", f"{played.season.min()}–{str(played.season.max())[2:]}")
@@ -1421,6 +1522,11 @@ elif page == "Prime Time":
 
 # ================================================================ Model
 elif page == "Model":
+    if SIM_REPORT.exists():
+        st.subheader("Drive simulator")
+        st.write("The simulator plays each matchup drive by drive using past drives from similar field positions, "
+                 "scores and time remaining. Select a game in This Week to compare its forecast with the win model.")
+        st.button("View drive simulations", on_click=theme.go, args=("This Week",))
     if oos is None:
         st.info("Run `python -m src.train` to produce out-of-sample predictions.")
     else:

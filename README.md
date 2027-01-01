@@ -174,6 +174,10 @@ The dashboard's **This Week** page shows the same breakdown as a waterfall chart
 - The Pages workflow (`.github/workflows/pages.yml`) downloads the `dashboard-data` GitHub Release, which each scheduled run republishes with `python -m src.publish`, and the latest nflverse schedule. It rebuilds the site after every push to `main` and hourly, so final scores show up within the hour.
 - The older Streamlit Community Cloud copy (https://nflgamepredictormodel.streamlit.app) runs from the same code; its dependencies are pinned in `app/requirements.txt`.
 
+On Home and This Week, **Refresh data and predictions** runs `python -m src.predict --refresh --top 3` locally. When the saved simulator is present, the button also runs `python -m src.sim_report` to update `reports/simulations.csv` for This Week. The scheduled weekly job publishes this small report to Pages. The prediction command rebuilds features, scores the next week with the saved models and updates local prediction and live tracking files. It does not retrain, publish or push. Anyone with access to your local app can start this job.
+
+On Streamlit Cloud, **Reload published data** fetches the latest dashboard bundle and checks for scores. The full rebuild stays on the machine running the scheduled jobs. GitHub Pages displays the bundled snapshot and cannot run Python commands on your machine.
+
 To run it locally, `streamlit run app/dashboard.py` opens the same dashboard:
 
 | Section | What it shows |

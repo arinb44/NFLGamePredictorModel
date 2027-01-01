@@ -32,6 +32,10 @@ fi
 
 step predict
 "$PY" -m src.predict --refresh --top 3 || { echo "predict failed"; exit 1; }
+if [[ -f models/simulator.joblib ]]; then
+  step simulations
+  "$PY" -m src.sim_report || echo "Simulation refresh failed. Keeping previous report."
+fi
 step track
 "$PY" -m src.track | tail -8
 
@@ -46,6 +50,7 @@ step publish
 
 # Commit and push the pregame record (predictions + live-test tracking).
 step push
+if [[ -f reports/simulations.csv ]]; then git add reports/simulations.csv; fi
 git add reports/predictions reports/live_tracking.csv reports/prime_time_splits.csv reports/prime_time_games.csv reports/prime_time_public.csv
 if git diff --cached --quiet; then
   echo "No changes to commit."
