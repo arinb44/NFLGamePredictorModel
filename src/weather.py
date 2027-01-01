@@ -139,17 +139,36 @@ def update_forecasts(venues, previous):
     window = venues[venues.kickoff_utc.between(now - pd.Timedelta(days=4), now + pd.Timedelta(days=14))]
     rows = []
     for venue, games in window[window.indoor == 0].groupby("venue"):
-        try:
-            hourly = _get(FORECAST_URL, _params(venue, past_days=5, forecast_days=16),
-                          attempts=1, timeout=10).set_index("time")
-        except (requests.RequestException, ValueError, KeyError) as exc:
-            print(f"::warning::Using saved weather for {venue}: {exc}")
-            continue
-        for g in games.itertuples():
-            start = g.kickoff_utc.floor("h")
-            hours = hourly.loc[start:start + pd.Timedelta(hours=3), list(INDOOR)].dropna()
-            if len(hours) == 4:
-                rows.append(dict(game_id=g.game_id, **hours.mean().to_dict(), weather_source="observed_or_forecast"))
+        pending = {g.game_id: g.kickoff_utc.floor("h") for g in games.itertuples()}
+        for attempt in range(4):
+            delay = 2 ** attempt
+            try:
+                hourly = _get(FORECAST_URL, _params(venue, past_days=5, forecast_days=16),
+                              attempts=1, timeout=10).set_index("time")
+                for gid, start in list(pending.items()):
+                    hours = hourly.reindex(pd.date_range(start, periods=4, freq="h"))[list(INDOOR)]
+                    if hours.notna().all().all():
+                        rows.append(dict(game_id=gid, **hours.mean().to_dict(), weather_source="observed_or_forecast"))
+                        del pending[gid]
+                if not pending:
+                    break
+                reason = "incomplete hourly forecast"
+            except (requests.RequestException, ValueError, KeyError) as exc:
+                reason = str(exc)
+                response = getattr(exc, "response", None)
+                if response is not None:
+                    if response.status_code not in (408, 429) and response.status_code < 500:
+                        break
+                    if response.status_code == 429:
+                        wait = response.headers.get("Retry-After", "")
+                        delay = int(wait) if wait.isdigit() else 15
+                        if delay > 60:
+                            break  # Avoid retrying earlier than requested.
+            if attempt < 3:
+                print(f"Retrying weather for {venue} in {delay}s (attempt {attempt + 2}/4): {reason}")
+                time.sleep(delay)
+        if pending:
+            print(f"::warning::Using saved weather for {venue} ({', '.join(pending)}): {reason}")
     rows.extend(dict(game_id=gid, **INDOOR, weather_source="indoor") for gid in window[window.indoor == 1].game_id)
     updated = pd.concat([previous, pd.DataFrame(rows)], ignore_index=True).drop_duplicates("game_id", keep="last")
     if not venues.game_id.isin(updated.game_id).all():
