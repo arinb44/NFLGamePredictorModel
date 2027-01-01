@@ -28,14 +28,16 @@ INDOOR = {"temp_f": 70.0, "wind_mph": 0.0, "precip_mm": 0.0}
 ARCHIVE_LAG_DAYS = 6
 
 
-def _get(url: str, params: dict) -> pd.DataFrame:
-    for attempt in range(6):
+def _get(url: str, params: dict, *, attempts=6, timeout=180) -> pd.DataFrame:
+    for attempt in range(attempts):
         try:
-            resp = requests.get(url, params=params, timeout=180)
+            resp = requests.get(url, params=params, timeout=timeout)
         except requests.exceptions.ConnectionError:
+            if attempt + 1 == attempts:
+                raise
             time.sleep(10 * (attempt + 1))  # flaky network: wait and retry
             continue
-        if resp.status_code == 429:  # rate limited: back off and retry
+        if resp.status_code == 429 and attempt + 1 < attempts:  # rate limited: back off and retry
             time.sleep(30 * (attempt + 1))
             continue
         resp.raise_for_status()
@@ -129,3 +131,27 @@ def game_weather(venues: pd.DataFrame, refresh: bool = False) -> pd.DataFrame:
     out = pd.DataFrame(rows)
     indoor = venues.loc[venues.indoor == 1, ["game_id"]].assign(**INDOOR, weather_source="indoor")
     return pd.concat([out, indoor], ignore_index=True)
+
+
+def update_forecasts(venues, previous):
+    """Refresh the forecast window using saved game weather outside it or on API failure."""
+    now = pd.Timestamp.now(tz="UTC").tz_localize(None)
+    window = venues[venues.kickoff_utc.between(now - pd.Timedelta(days=4), now + pd.Timedelta(days=14))]
+    rows = []
+    for venue, games in window[window.indoor == 0].groupby("venue"):
+        try:
+            hourly = _get(FORECAST_URL, _params(venue, past_days=5, forecast_days=16),
+                          attempts=1, timeout=10).set_index("time")
+        except (requests.RequestException, ValueError, KeyError) as exc:
+            print(f"::warning::Using saved weather for {venue}: {exc}")
+            continue
+        for g in games.itertuples():
+            start = g.kickoff_utc.floor("h")
+            hours = hourly.loc[start:start + pd.Timedelta(hours=3), list(INDOOR)].dropna()
+            if len(hours) == 4:
+                rows.append(dict(game_id=g.game_id, **hours.mean().to_dict(), weather_source="observed_or_forecast"))
+    rows.extend(dict(game_id=gid, **INDOOR, weather_source="indoor") for gid in window[window.indoor == 1].game_id)
+    updated = pd.concat([previous, pd.DataFrame(rows)], ignore_index=True).drop_duplicates("game_id", keep="last")
+    if not venues.game_id.isin(updated.game_id).all():
+        raise RuntimeError("Missing weather for newly scheduled games. Update the weather release before retrying.")
+    return updated

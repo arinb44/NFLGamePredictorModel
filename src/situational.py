@@ -147,13 +147,8 @@ def update_game_weather(refresh: bool = False) -> pd.DataFrame:
     venues = game_venues(s.reset_index(drop=True))
     if os.getenv("NFL_WEATHER_WINDOW") == "1" and not refresh:
         # GitHub runners have the processed history but no hourly venue archives.
-        previous = load_game_weather()
-        now = pd.Timestamp.now(tz="UTC").tz_localize(None)
-        kickoff = pd.to_datetime(venues.kickoff_utc, utc=True).dt.tz_localize(None)
-        recent = kickoff.between(now - pd.Timedelta(days=4), now + pd.Timedelta(days=14))
-        window = venues[recent | ~venues.game_id.isin(previous.game_id)]
-        w = pd.concat([previous[~previous.game_id.isin(window.game_id)], game_weather(window)],
-                      ignore_index=True)
+        from src.weather import update_forecasts
+        w = update_forecasts(venues, load_game_weather())
     else:
         w = game_weather(venues, refresh)
     w.to_parquet(WEATHER_PATH, index=False)
