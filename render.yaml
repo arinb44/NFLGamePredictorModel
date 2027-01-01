@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: fourth-and-why-owner
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: node --check server.mjs
+    startCommand: node server.mjs
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OWNER_PASSWORD
+        generateValue: true
+      - key: REFRESH_TOKEN
+        sync: false

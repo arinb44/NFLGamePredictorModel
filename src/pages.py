@@ -10,6 +10,7 @@ bundle. The Pages workflow (.github/workflows/pages.yml) downloads that bundle a
 """
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import zipfile
@@ -30,6 +31,10 @@ TRACKED = ["app", "src", "reports", "config", "models", ".streamlit"]
 THEME = {f"theme.{k}": v for k, v in tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text())["theme"].items()}
 ICONS = ["app/assets/favicon.png", "app/assets/apple-touch-icon.png"]
 
+OWNER_URL = json.loads((ROOT / "config" / "refresh.json").read_text())["owner_url"]
+if OWNER_URL and not re.fullmatch(r"https://[a-z0-9-]+[.]onrender[.]com", OWNER_URL):
+    raise ValueError("Expected an HTTPS Render service origin")
+
 INDEX = f"""<!doctype html>
 <html>
 <head>
@@ -43,10 +48,7 @@ INDEX = f"""<!doctype html>
 </head>
 <body>
   <div id="root"></div>
-  <dialog id="refresh" aria-label="Refresh predictions" style="background:#1d1915;border:1px solid #69583e;border-radius:14px;padding:0;width:min(420px,94vw)">
-    <iframe title="Refresh predictions" sandbox="allow-scripts" style="display:block;border:none;width:100%;height:min(530px,85vh)"></iframe>
-  </dialog>
-  <script id="refresh-store" src="./refresh-store.js?v=VERSION"></script>
+  <script id="refresh-store" data-owner="{OWNER_URL}" src="./refresh-store.js?v=VERSION"></script>
   <script type="module">
     import {{ mount }} from "{STLITE}/stlite.js";
     mount({{
@@ -74,10 +76,9 @@ def build():
         for p in files:
             z.write(p, p.relative_to(ROOT))
     version = hashlib.sha256((SITE / "bundle.zip").read_bytes()).hexdigest()[:12]
-    for script in ("refresh.js", "refresh-store.js"):
-        shutil.copy(ROOT / "app" / script, SITE)
-    template = (ROOT / "app" / "refresh.html").read_text()
-    (SITE / "refresh.html").write_text(template.replace("?v=VERSION", f"?v={version}"))
+    shutil.copy(ROOT / "app" / "refresh-store.js", SITE)
+    for old in ("refresh.html", "refresh.js"):
+        (SITE / old).unlink(missing_ok=True)
     index = INDEX.replace("./bundle.zip", f"./bundle.zip?v={version}")
     (SITE / "index.html").write_text(index.replace("?v=VERSION", f"?v={version}"))
     for icon in ICONS:  # the browser tab and home-screen icons

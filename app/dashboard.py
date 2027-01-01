@@ -407,11 +407,13 @@ def model_controls():
         return
     trained = load_model(path.stat().st_mtime)["trained_through"]
     if sys.platform == "emscripten":
-        st.link_button("Refresh data and run both models",
-                       "https://arinb44.github.io/NFLGamePredictorModel/refresh.html",
-                       type="primary")
-        st.link_button("Forget token", "https://arinb44.github.io/NFLGamePredictorModel/refresh.html#forget")
-        st.caption("With a saved token, Refresh starts both models immediately. Allow several minutes.")
+        owner = json.loads((ROOT / "config" / "refresh.json").read_text())["owner_url"]
+        if owner:
+            st.link_button("Refresh data and run both models", owner + "/launch", type="primary")
+            st.caption("Owner only. Opens the private refresh service in a new tab.")
+        else:
+            st.link_button("Refresh via GitHub Actions",
+                           "https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml")
         return
     updated = pd.Timestamp((PROCESSED_DIR / "games_features.parquet").stat().st_mtime, unit="s", tz="UTC")
     st.caption(f"Win model trained through {trained} · Features saved {updated:%b %d, %Y %H:%M UTC}")

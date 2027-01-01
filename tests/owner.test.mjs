@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {ownerService} from "../backend/server.mjs";
+const origin = "https://owner.example";
+const password = "x".repeat(48);
+const env = {OWNER_PASSWORD:password, REFRESH_TOKEN:"github_pat_dummy", RENDER_EXTERNAL_URL:origin};
+
+test("only signed-in owner can start the fixed workflow, and sign-out clears the session", async t => {
+  const calls = [];
+  const server = ownerService(env, async (url,opts) => {
+    calls.push({url,opts});
+    return Response.json(opts.method === "POST" ? {workflow_run_id:123} : {status:"in_progress"});
+  });
+  await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+  t.after(() => server.close());
+  const post = (path, body={}, cookie="", source=origin) => fetch("http://127.0.0.1:"+server.address().port+path,
+    {method:"POST",headers:{origin:source,cookie,"content-type":"application/json"},body:JSON.stringify(body)});
+  assert.equal((await post("/run")).status,401);
+  assert.equal((await post("/login",{password:"incorrect"})).status,401);
+  const login = await post("/login",{password});
+  const header = login.headers.get("set-cookie");
+  assert.match(header,/Secure; HttpOnly; SameSite=Strict/);
+  assert(!header.includes(env.REFRESH_TOKEN));
+  const cookie = header.split(";")[0];
+  assert.equal((await post("/run",{},cookie,"https://arinb44.github.io")).status,403);
+  assert.equal(calls.length,0);
+  const run = await post("/run",{},cookie);
+  assert.deepEqual(await run.json(),{id:123,status:"queued"});
+  assert.match(calls[0].url,/workflows\/refresh.yml\/dispatches$/);
+  assert.equal(calls[0].opts.body,'{"ref":"main"}');
+  await post("/run",{},cookie);
+  assert.equal(calls.filter(c=>c.opts.method==="POST").length,1);
+  assert.match((await post("/logout",{},cookie)).headers.get("set-cookie"),/Max-Age=0/);
+});

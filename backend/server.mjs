@@ -1,0 +1,97 @@
+import {createServer} from "node:http";
+import {createHmac, randomBytes, timingSafeEqual} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {pathToFileURL} from "node:url";
+
+const dashboard = "https://arinb44.github.io";
+const api = "https://api.github.com/repos/arinb44/NFLGamePredictorModel/actions";
+const lifetime = 30 * 86400;
+const cookie = "__Host-fourth_owner";
+const html = readFileSync(new URL("owner.html", import.meta.url));
+const script = readFileSync(new URL("owner.js", import.meta.url));
+
+export function ownerService(env, request = fetch) {
+  const {OWNER_PASSWORD: password, REFRESH_TOKEN: token, RENDER_EXTERNAL_URL: origin} = env;
+  const configured = password?.length >= 32 && token?.startsWith("github_pat_") && origin?.startsWith("https://");
+  const sign = value => createHmac("sha256", password).update(value).digest("hex");
+  const same = (a,b) => a.length === b.length && timingSafeEqual(Buffer.from(a),Buffer.from(b));
+  function signedIn(req) {
+    const raw = (req.headers.cookie || "").split(/; */).find(v => v.startsWith(cookie + "="));
+    const match = raw?.slice(cookie.length + 1).match(/^(\d{13}:[a-f0-9]{32})\.([a-f0-9]{64})$/);
+    return match && Number(match[1].split(":")[0]) > Date.now() && same(sign("session:"+match[1]),match[2]);
+  }
+
+  let active = null, starting = false;
+  async function github(path, start=false) {
+    const response = await request(api + path, {
+      method: start ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(15000),
+      headers: {Authorization: "Bearer " + token, "X-GitHub-Api-Version":"2026-03-10",
+        Accept:"application/vnd.github+json", "Content-Type":"application/json"},
+      body: start ? JSON.stringify({ref:"main"}) : undefined
+    });
+    if (!response.ok) throw new Error("GitHub request failed");
+    return response.json();
+  }
+  async function status(id) {
+    const run = await github("/runs/" + id);
+    if (run.status === "completed" && active === id) active = null;
+    return {id, status:run.status, conclusion:run.conclusion};
+  }
+
+  return createServer(async (req,res) => {
+    res.setHeader("Cache-Control","no-store");
+    res.setHeader("X-Content-Type-Options","nosniff");
+    res.setHeader("Referrer-Policy","no-referrer");
+    res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    const reply = (code, body, type="application/json") => {
+      res.writeHead(code,{"Content-Type":type});
+      res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+    };
+    const page = () => reply(200,html,"text/html; charset=utf-8");
+    if (req.url === "/health") return reply(200,{configured:!!configured});
+    if (!configured) return reply(503,"Owner setup incomplete.","text/plain");
+    if (req.method === "GET" && req.url === "/") return page();
+    if (req.method === "GET" && req.url === "/owner.js") return reply(200,script,"text/javascript");
+    // The public site can open the owner UI, never make an authenticated API request.
+    if (req.method === "POST" && req.url === "/launch" && req.headers.origin === dashboard) return page();
+    if (req.method !== "POST" || req.headers.origin !== origin || req.headers["content-type"] !== "application/json")
+      return reply(403,{});
+    try {
+      let raw = "";
+      req.setEncoding("utf8");
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 2048) return reply(413,{});
+      }
+      let data;
+      try { data = JSON.parse(raw); } catch { return reply(400,{}); }
+      const set = (value,age) => res.setHeader("Set-Cookie",cookie+"="+value+"; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age="+age);
+      if (req.url === "/login") {
+        if (typeof data?.password !== "string" || !same(sign("login:"+data.password),sign("login:"+password)))
+          return reply(401,{});
+        const id = (Date.now()+lifetime*1000)+":"+randomBytes(16).toString("hex");
+        set(id+"."+sign("session:"+id), lifetime);
+        return reply(200,{});
+      }
+      if (req.url === "/logout") { set("",0); return reply(200,{}); }
+      if (!signedIn(req)) return reply(401,{});
+      if (req.url === "/session") return reply(200,{});
+      if (req.url === "/status" && Number.isSafeInteger(data?.id)) return reply(200,await status(data.id));
+      if (req.url !== "/run") return reply(404,{});
+      if (starting) return reply(409,{});
+      starting = true;
+      try {
+        if (active) {
+          const running = await status(active);
+          if (active) return reply(200,running);
+        }
+        const result = await github("/workflows/refresh.yml/dispatches",true);
+        if (!Number.isSafeInteger(result.workflow_run_id)) throw new Error("No run ID");
+        active = result.workflow_run_id;
+        return reply(200,{id:active,status:"queued"});
+      } finally { starting = false; }
+    } catch { return reply(502,{}); }
+  });
+}
+if (import.meta.url === pathToFileURL(process.argv[1]).href)
+  ownerService(process.env).listen(Number(process.env.PORT || 10000),"0.0.0.0");

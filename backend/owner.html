@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refresh predictions · Fourth and Why</title>
+<style>
+body{background:#14110f;color:#f1e9dc;font:16px/1.5 system-ui;margin:10vh auto;padding:20px;max-width:440px}
+h1{font:38px Georgia;margin:12px 0}small,a{color:#e3a83c}p{color:#d0c4b2}
+input,button{font:inherit;padding:12px;border-radius:8px;border:none;margin:8px 0}
+input{width:100%;box-sizing:border-box}button{cursor:pointer;background:#e3a83c;color:#14110f;font-weight:600}
+#logout{color:#f1e9dc;background:transparent}
+</style>
+<small>FOURTH AND WHY · OWNER</small>
+<h1>Refresh predictions</h1>
+<p role="status">Checking your sign-in…</p>
+<form hidden method="post" action="/login">
+<label for="password">Owner password</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button>Sign in and run both models</button>
+</form>
+<button id="start" hidden>Run both models</button>
+<button id="logout" hidden>Sign out</button>
+<p><a href="https://arinb44.github.io/NFLGamePredictorModel/">Return to dashboard</a></p>
+<script src="/owner.js"></script>
+</html>
