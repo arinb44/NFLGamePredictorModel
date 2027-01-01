@@ -48,7 +48,7 @@ export function ownerService(env, request = fetch) {
   return createServer(async (req,res) => {
     res.setHeader("Cache-Control","no-store");
     res.setHeader("X-Content-Type-Options","nosniff");
-    res.setHeader("Referrer-Policy","no-referrer");
+    res.setHeader("Referrer-Policy","same-origin");
     res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     const reply = (code, body, type="application/json") => {
       res.writeHead(code,{"Content-Type":type});
@@ -62,10 +62,16 @@ export function ownerService(env, request = fetch) {
       '<h1>Refresh setup incomplete</h1><p>The private service is waiting for its Render settings.</p>' +
       '<a style="color:#e3a83c" href="https://github.com/arinb44/NFLGamePredictorModel/actions/workflows/refresh.yml">Run via GitHub Actions</a>',
       "text/html; charset=utf-8");
-    if (req.method === "GET" && req.url === "/") return page();
-    if (req.method === "GET" && req.url === "/owner.js") return reply(200,script,"text/javascript");
-    // The public site can open the owner UI, never make an authenticated API request.
-    if (req.method === "POST" && req.url === "/launch" && req.headers.origin === dashboard) return page();
+    const path = req.url.split("?")[0];
+    if (req.method === "GET" && path === "/") return page();
+    if (req.method === "GET" && path === "/owner.js") return reply(200,script,"text/javascript");
+    // Only dashboard form submissions may reach the auto-start page.
+    // Ordinary links and browsers that omit Origin get the manual owner page.
+    if (path === "/launch" && req.method === "POST" && req.headers.origin === dashboard) return page();
+    if (path === "/launch" || req.headers["sec-fetch-mode"] === "navigate") {
+      res.writeHead(303, {Location:"/"});
+      return res.end();
+    }
     if (req.method !== "POST" || req.headers.origin !== origin || req.headers["content-type"] !== "application/json")
       return reply(403,{});
     try {

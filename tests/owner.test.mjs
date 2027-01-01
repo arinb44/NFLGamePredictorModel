@@ -32,3 +32,19 @@ test("only signed-in owner can start the fixed workflow, and sign-out clears the
   assert.equal(calls.filter(c=>c.opts.method==="POST").length,1);
   assert.match((await post("/logout",{},cookie)).headers.get("set-cookie"),/Max-Age=0/);
 });
+
+test("direct launch links open the manual page and dashboard submissions keep one-click mode", async t => {
+  const server = ownerService(env, async () => assert.fail("Unexpected dispatch"));
+  await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+  t.after(() => server.close());
+  const base = "http://127.0.0.1:" + server.address().port;
+  for (const options of [{}, {method:"POST"}, {method:"POST",headers:{origin:"null"}}]) {
+    const page = await fetch(base + "/launch", options);
+    assert.equal(page.url, base + "/");
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /Owner password/);
+  }
+  const launch = await fetch(base + "/launch", {method:"POST",headers:{origin:"https://arinb44.github.io"}});
+  assert.equal(launch.redirected, false);
+  assert.match(await launch.text(), /Owner password/);
+});
