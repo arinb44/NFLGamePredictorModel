@@ -11,8 +11,15 @@ const html = readFileSync(new URL("owner.html", import.meta.url));
 const script = readFileSync(new URL("owner.js", import.meta.url));
 
 export function ownerService(env, request = fetch) {
-  const {OWNER_PASSWORD: password, REFRESH_TOKEN: token, RENDER_EXTERNAL_URL: origin} = env;
-  const configured = password?.length >= 32 && token?.startsWith("github_pat_") && origin?.startsWith("https://");
+  const password = env.OWNER_PASSWORD;
+  const token = env.REFRESH_TOKEN?.trim();
+  const origin = env.RENDER_EXTERNAL_URL?.replace(/\/$/, "");
+  const issues = [];
+  if (!(password?.length >= 32)) issues.push("OWNER_PASSWORD must contain at least 32 characters");
+  if (!token?.startsWith("github_pat_")) issues.push("REFRESH_TOKEN must be a fine-grained GitHub token");
+  if (!origin?.startsWith("https://")) issues.push("RENDER_EXTERNAL_URL must be an HTTPS origin");
+  const configured = issues.length === 0;
+  if (!configured) console.error("Owner configuration:", issues.join(", "));
   const sign = value => createHmac("sha256", password).update(value).digest("hex");
   const same = (a,b) => a.length === b.length && timingSafeEqual(Buffer.from(a),Buffer.from(b));
   function signedIn(req) {
