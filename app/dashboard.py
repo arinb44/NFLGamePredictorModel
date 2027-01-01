@@ -410,7 +410,8 @@ def model_controls():
         st.link_button("Refresh data and run both models",
                        "https://arinb44.github.io/NFLGamePredictorModel/refresh.html",
                        type="primary")
-        st.caption("Run both saved models here with a fine-grained GitHub token. Allow several minutes.")
+        st.link_button("Forget token", "https://arinb44.github.io/NFLGamePredictorModel/refresh.html#forget")
+        st.caption("With a saved token, Refresh starts both models immediately. Allow several minutes.")
         return
     updated = pd.Timestamp((PROCESSED_DIR / "games_features.parquet").stat().st_mtime, unit="s", tz="UTC")
     st.caption(f"Win model trained through {trained} · Features saved {updated:%b %d, %Y %H:%M UTC}")
